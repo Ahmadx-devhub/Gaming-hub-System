@@ -3,7 +3,7 @@ package gui;
 import javax.swing.*;
 import java.awt.*;
 import java.awt.event.ActionEvent;
-import database.DatabaseManager;
+import java.awt.geom.RoundRectangle2D;
 import services.AuthenticationService;
 
 public class LoginPage extends JFrame {
@@ -14,158 +14,127 @@ public class LoginPage extends JFrame {
     private JLabel statusLabel;
 
     public LoginPage() {
-        setTitle("Gaming Hub — Sign in");
+        setTitle("Sign In - Gaming Hub");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setMinimumSize(new Dimension(560, 560));
-        setSize(620, 640);
+        setSize(500, 450);
         setLocationRelativeTo(null);
-        setResizable(true);
+        setResizable(false);
 
-        JPanel root = new JPanel(new BorderLayout()) {
+        // Main panel with gradient background
+        JPanel mainPanel = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                GameHubTheme.paintHubGradient((Graphics2D) g, getWidth(), getHeight());
+                Graphics2D g2d = (Graphics2D) g;
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                GradientPaint gradient = new GradientPaint(0, 0, new Color(30, 35, 50), 0, getHeight(), new Color(50, 55, 75));
+                g2d.setPaint(gradient);
+                g2d.fillRect(0, 0, getWidth(), getHeight());
             }
         };
-        root.setOpaque(true);
+        mainPanel.setLayout(new BoxLayout(mainPanel, BoxLayout.Y_AXIS));
+        mainPanel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+        mainPanel.setOpaque(false);
 
-        JPanel card = new JPanel(new GridBagLayout());
-        card.setOpaque(true);
-        card.setBackground(GameHubTheme.BG_CARD);
-        card.setBorder(GameHubTheme.neonCardPadding(28, 36, 32, 36));
+        JLabel titleLabel = new JLabel("Gaming Hub");
+        titleLabel.setFont(new Font("Arial", Font.BOLD, 26));
+        titleLabel.setForeground(new Color(255, 107, 107));
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        mainPanel.add(titleLabel);
+        mainPanel.add(Box.createVerticalStrut(30));
 
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.gridx = 0;
-        gbc.gridwidth = 2;
-        gbc.anchor = GridBagConstraints.CENTER;
-        int y = 0;
+        JLabel userLabel = new JLabel("Username:");
+        userLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        userLabel.setForeground(new Color(200, 200, 200));
+        mainPanel.add(userLabel);
+        usernameField = new JTextField(20);
+        usernameField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        usernameField.setFont(new Font("Arial", Font.PLAIN, 14));
+        usernameField.setBackground(new Color(45, 50, 70));
+        usernameField.setForeground(Color.WHITE);
+        usernameField.setCaretColor(new Color(255, 107, 107));
+        usernameField.setBorder(BorderFactory.createLineBorder(new Color(255, 107, 107), 2));
+        mainPanel.add(usernameField);
+        mainPanel.add(Box.createVerticalStrut(15));
 
-        if (!DatabaseManager.isReady()) {
-            String err = DatabaseManager.getLastInitError();
-            String msg = "Database offline.\n\n"
-                    + (err != null ? err + "\n\n" : "")
-                    + "The app can download the driver once, or add sqlite-jdbc-3.43.0.0.jar to the classpath (see build.sh).";
-            JTextArea dbWarn = GameHubTheme.createWrappedNotice(msg, GameHubTheme.TEXT_ERROR);
-            gbc.gridy = y++;
-            gbc.fill = GridBagConstraints.HORIZONTAL;
-            gbc.weightx = 1;
-            gbc.insets = new Insets(0, 4, 12, 4);
-            card.add(dbWarn, gbc);
-            gbc.weightx = 0;
-            gbc.fill = GridBagConstraints.NONE;
-        }
+        JLabel passLabel = new JLabel("Password:");
+        passLabel.setFont(new Font("Arial", Font.PLAIN, 13));
+        passLabel.setForeground(new Color(200, 200, 200));
+        mainPanel.add(passLabel);
+        passwordField = new JPasswordField(20);
+        passwordField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        passwordField.setFont(new Font("Arial", Font.PLAIN, 14));
+        passwordField.setBackground(new Color(45, 50, 70));
+        passwordField.setForeground(Color.WHITE);
+        passwordField.setCaretColor(new Color(255, 107, 107));
+        passwordField.setBorder(BorderFactory.createLineBorder(new Color(255, 107, 107), 2));
+        mainPanel.add(passwordField);
+        mainPanel.add(Box.createVerticalStrut(20));
 
-        JLabel badge = GameHubTheme.createHudBadge("Player login");
-        gbc.gridy = y++;
-        gbc.insets = new Insets(0, 8, 12, 8);
-        card.add(badge, gbc);
+        statusLabel = new JLabel("");
+        statusLabel.setForeground(new Color(100, 200, 100));
+        statusLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        mainPanel.add(statusLabel);
+        mainPanel.add(Box.createVerticalStrut(15));
 
-        JPanel titleRow = GameHubTheme.createBrandTitleRow();
-        gbc.gridy = y++;
-        gbc.insets = new Insets(0, 8, 6, 8);
-        card.add(titleRow, gbc);
-
-        JLabel subtitleLabel = new JLabel("<html><center>Your scores and play time stay on this device.</center></html>");
-        subtitleLabel.setFont(GameHubTheme.fontSubtitle());
-        subtitleLabel.setForeground(GameHubTheme.TEXT_MUTED);
-        subtitleLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy = y++;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1;
-        gbc.insets = new Insets(0, 8, 20, 8);
-        card.add(subtitleLabel, gbc);
-        gbc.weightx = 0;
-        gbc.fill = GridBagConstraints.NONE;
-
-        gbc.anchor = GridBagConstraints.WEST;
-        JLabel usernameLabel = new JLabel("Username");
-        usernameLabel.setForeground(GameHubTheme.TEXT_MUTED);
-        usernameLabel.setFont(GameHubTheme.fontCaption());
-        gbc.gridy = y++;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1;
-        gbc.insets = new Insets(8, 8, 4, 8);
-        card.add(usernameLabel, gbc);
-
-        usernameField = new JTextField(24);
-        GameHubTheme.styleTextField(usernameField);
-        gbc.gridy = y++;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(0, 8, 12, 8);
-        card.add(usernameField, gbc);
-
-        JLabel passwordLabel = new JLabel("Password");
-        passwordLabel.setForeground(GameHubTheme.TEXT_MUTED);
-        passwordLabel.setFont(GameHubTheme.fontCaption());
-        gbc.gridy = y++;
-        gbc.insets = new Insets(4, 8, 4, 8);
-        card.add(passwordLabel, gbc);
-
-        passwordField = new JPasswordField(24);
-        GameHubTheme.styleTextField(passwordField);
-        gbc.gridy = y++;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.insets = new Insets(0, 8, 8, 8);
-        card.add(passwordField, gbc);
-
-        statusLabel = new JLabel(" ");
-        statusLabel.setFont(GameHubTheme.fontCaption());
-        statusLabel.setForeground(GameHubTheme.TEXT_ERROR);
-        statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy = y++;
-        gbc.anchor = GridBagConstraints.CENTER;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1;
-        gbc.insets = new Insets(4, 8, 8, 8);
-        card.add(statusLabel, gbc);
-        gbc.weightx = 0;
-
-        JPanel buttonPanel = new JPanel(new GridLayout(1, 2, 14, 0));
+        JPanel buttonPanel = new JPanel();
         buttonPanel.setOpaque(false);
+        buttonPanel.setLayout(new GridLayout(2, 1, 0, 10));
+        buttonPanel.setMaximumSize(new Dimension(Integer.MAX_VALUE, 110));
 
-        loginButton = GameHubTheme.createPillButton("Sign in", GameHubTheme.ACCENT_CYAN, GameHubTheme.ACCENT_CYAN_DIM);
+        loginButton = createModernButton("Sign In", new Color(255, 107, 107));
         loginButton.addActionListener(this::handleLogin);
         buttonPanel.add(loginButton);
 
-        registerButton = GameHubTheme.createPillButton("Create account", GameHubTheme.ACCENT_MAGENTA, new Color(220, 50, 150));
-        registerButton.setForeground(GameHubTheme.TEXT_PRIMARY);
+        registerButton = createModernButton("Create New Account", new Color(100, 200, 100));
         registerButton.addActionListener(this::handleRegister);
         buttonPanel.add(registerButton);
 
-        gbc.gridy = y++;
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-        gbc.weightx = 1;
-        gbc.insets = new Insets(12, 8, 0, 8);
-        card.add(buttonPanel, gbc);
+        mainPanel.add(buttonPanel);
 
-        JLabel hint = new JLabel("Press Enter to sign in");
-        hint.setFont(GameHubTheme.fontCaption());
-        hint.setForeground(GameHubTheme.TEXT_MUTED);
-        gbc.gridy = y++;
-        gbc.anchor = GridBagConstraints.CENTER;
-        gbc.fill = GridBagConstraints.NONE;
-        gbc.weightx = 0;
-        gbc.insets = new Insets(14, 8, 0, 8);
-        card.add(hint, gbc);
-
-        JPanel centerWrap = new JPanel(new GridBagLayout());
-        centerWrap.setOpaque(false);
-        GridBagConstraints c = new GridBagConstraints();
-        c.gridx = 0;
-        c.gridy = 0;
-        c.weightx = 1;
-        c.weighty = 1;
-        c.fill = GridBagConstraints.BOTH;
-        c.insets = new Insets(20, 24, 24, 24);
-        centerWrap.add(card, c);
-
-        root.add(centerWrap, BorderLayout.CENTER);
-
-        add(root);
+        add(mainPanel);
         getRootPane().setDefaultButton(loginButton);
         setVisible(true);
         SwingUtilities.invokeLater(() -> usernameField.requestFocusInWindow());
+    }
+
+    private JButton createModernButton(String text, Color accentColor) {
+        JButton button = new JButton(text) {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2d = (Graphics2D) g;
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                
+                int width = getWidth();
+                int height = getHeight();
+                
+                if (getModel().isPressed()) {
+                    GradientPaint gradient = new GradientPaint(0, 0, accentColor.darker(), 0, height, accentColor);
+                    g2d.setPaint(gradient);
+                } else if (getModel().isRollover()) {
+                    GradientPaint gradient = new GradientPaint(0, 0, accentColor, 0, height, accentColor.darker());
+                    g2d.setPaint(gradient);
+                } else {
+                    GradientPaint gradient = new GradientPaint(0, 0, accentColor, 0, height, accentColor.darker());
+                    g2d.setPaint(gradient);
+                }
+                
+                g2d.fillRoundRect(0, 0, width, height, 15, 15);
+                
+                g2d.setColor(Color.WHITE);
+                g2d.setFont(getFont());
+                FontMetrics fm = g2d.getFontMetrics();
+                int x = (width - fm.stringWidth(getText())) / 2;
+                int y = ((height - fm.getHeight()) / 2) + fm.getAscent();
+                g2d.drawString(getText(), x, y);
+            }
+        };
+        button.setFont(new Font("Arial", Font.BOLD, 14));
+        button.setPreferredSize(new Dimension(400, 50));
+        button.setContentAreaFilled(false);
+        button.setBorderPainted(false);
+        button.setFocusPainted(false);
+        button.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return button;
     }
 
     private void handleLogin(ActionEvent e) {
@@ -173,25 +142,16 @@ public class LoginPage extends JFrame {
         String password = new String(passwordField.getPassword());
 
         if (username.isEmpty() || password.isEmpty()) {
-            statusLabel.setForeground(GameHubTheme.TEXT_ERROR);
-            statusLabel.setText("Please enter both username and password.");
-            return;
-        }
-
-        if (!DatabaseManager.isReady()) {
-            String err = DatabaseManager.getLastInitError();
-            statusLabel.setForeground(GameHubTheme.TEXT_ERROR);
-            statusLabel.setText(err != null ? err : "Database offline — cannot sign in.");
+            statusLabel.setText("Please enter username and password");
             return;
         }
 
         if (AuthenticationService.login(username, password)) {
-            statusLabel.setText(" ");
+            statusLabel.setText("");
             dispose();
             new Dashboard();
         } else {
-            statusLabel.setForeground(GameHubTheme.TEXT_ERROR);
-            statusLabel.setText("Invalid username or password.");
+            statusLabel.setText("Invalid credentials");
             passwordField.setText("");
         }
     }
