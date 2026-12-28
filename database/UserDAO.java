@@ -69,6 +69,20 @@ public class UserDAO {
         return null;
     }
 
+    public static boolean replaceLegacyPassword(int userId, String previous, String encoded) {
+        Connection c = conn();
+        if (c == null) return false;
+        String sql = "UPDATE users SET password = ? WHERE id = ? AND password = ?";
+        try (PreparedStatement stmt = c.prepareStatement(sql)) {
+            stmt.setString(1, encoded);
+            stmt.setInt(2, userId);
+            stmt.setString(3, previous);
+            return stmt.executeUpdate() == 1;
+        } catch (SQLException ex) {
+            return false;
+        }
+    }
+
     public static boolean createUser(String username, String password) {
         Connection c = conn();
         if (c == null) {
