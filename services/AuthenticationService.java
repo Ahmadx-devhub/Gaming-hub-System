@@ -15,11 +15,18 @@ public class AuthenticationService {
             return false;
         }
         User user = UserDAO.getUserByUsername(u);
-        if (user != null && user.getPassword().equals(password)) {
-            currentUser = user;
-            return true;
+        if (user == null || user.getPassword() == null) return false;
+        String stored = user.getPassword();
+        if (stored.startsWith(Passwords.PREFIX)) {
+            if (!Passwords.matches(password, stored)) return false;
+        } else {
+            // Upgrade pre-existing local accounts after a successful login.
+            if (!stored.equals(password)) return false;
+            if (!UserDAO.replaceLegacyPassword(user.getId(), stored, Passwords.encode(password))) return false;
         }
-        return false;
+        currentUser = new User(user.getId(), user.getUsername(), "",
+                user.getTotalPlayTime(), user.getTotalScore());
+        return true;
     }
 
     public static boolean register(String username, String password, String confirmPassword) {
@@ -39,7 +46,7 @@ public class AuthenticationService {
         if (UserDAO.userExists(u)) {
             return false;
         }
-        return UserDAO.createUser(u, password);
+        return UserDAO.createUser(u, Passwords.encode(password));
     }
 
     public static void logout() {
